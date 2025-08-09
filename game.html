@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Интерактивные игры для изучения английского</title>
+    <style>
+        /* Общие стили, основанные на принципах Apple HIG */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #F5F5F7;
+            color: #1D1D1F;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+       .container {
+            background-color: #FFFFFF;
+            border-radius: 18px;
+            padding: 30px 40px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+            transition: all 0.3s ease-in-out;
+        }
+
+        h1 {
+            font-size: 24px;
+            margin-bottom: 20px;
+        }
+
+       .question-area h2 {
+            font-size: 28px;
+            font-weight: 600;
+            margin: 20px 0;
+            color: #1D1D1F;
+            min-height: 70px;
+        }
+        
+       .question-area p {
+            font-size: 20px;
+            color: #6c757d;
+            margin-bottom: 20px;
+            min-height: 50px;
+        }
+
+       .options-area button, .action-button, .game-link {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            font-size: 16px;
+            border-radius: 12px;
+            border: 1px solid #d1d1d6;
+            background-color: #FFFFFF;
+            cursor: pointer;
+            transition: background-color 0.2s, border-color 0.2s, transform 0.1s;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+       .options-area button:active, .action-button:active, .game-link:active {
+            transform: scale(0.98);
+        }
+
+       .options-area button:hover {
+            background-color: #e9e9ed;
+        }
+        
+       .options-area button:disabled {
+            cursor: default;
+            opacity: 0.8;
+            transform: none;
+        }
+
+       .action-button, .game-link {
+            background-color: #007AFF;
+            color: white;
+            border: none;
+            font-weight: 500;
+            text-decoration: none;
+        }
+
+       .action-button:hover, .game-link:hover {
+            background-color: #0056b3;
+        }
+        
+       .game-description {
+            font-size: 14px;
+            color: #6c757d;
+            margin-top: -5px;
+            margin-bottom: 20px;
+        }
+
+       .feedback-area {
+            margin-top: 20px;
+            font-size: 18px;
+            font-weight: 500;
+            min-height: 50px;
+        }
+
+       .feedback-area .correct {
+            color: #34C759;
+        }
+
+       .feedback-area .incorrect {
+            color: #FF3B30;
+        }
+
+       .score-area {
+            margin-top: 20px;
+            font-size: 16px;
+            color: #6c757d;
+        }
+
+        /* Стили для Jumble Game */
+       .jumble-words {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+       .word-chip {
+            padding: 10px 15px;
+            background-color: #e9e9ed;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+       .word-chip:hover {
+            background-color: #d1d1d6;
+        }
+
+       .jumble-answer {
+            min-height: 50px;
+            border: 2px dashed #d1d1d6;
+            border-radius: 12px;
+            padding: 10px;
+            margin: 20px 0;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="launcher-container" class="container">
+        <h1>Выберите игру</h1>
+        <p>Интерактивные тренажеры для запоминания английских выражений и идиом.</p>
+        
+        <div>
+            <button class="game-link" data-game="flashcard">Flashcard Pro</button>
+            <p class="game-description">Выберите правильный перевод для предложенной фразы.</p>
+        </div>
+
+        <div>
+            <button class="game-link" data-game="context">Contextual Clues</button>
+            <p class="game-description">Вставьте подходящее выражение в предложение.</p>
+        </div>
+
+        <div>
+            <button class="game-link" data-game="jumble">Idiom Jumble</button>
+            <p class="game-description">Соберите идиому из перемешанных слов.</p>
+        </div>
+
+        <div>
+            <button class="game-link" data-game="lightning">Lightning Round</button>
+            <p class="game-description">Быстро определите, верно ли сопоставление фразы и значения.</p>
+        </div>
+    </div>
+
+    <div id="game-container" class="container" style="display: none;">
+        <h1 id="game-title"></h1>
+        <div class="question-area" id="question-area">
+            </div>
+        <div class="options-area" id="options-area">
+            </div>
+        <div class="feedback-area" id="feedback-area"></div>
+        <div class="score-area" id="score-area">Счет: 0 / 0</div>
+        <button class="action-button" id="next-button" style="display: none;">Далее</button>
+        <button class="action-button" id="back-to-menu-button" style="display: none;">Вернуться в меню</button>
+    </div>
+
+    <script>
+        // ==========================================================================
+        //   ЕДИНАЯ БАЗА ДАННЫХ С ВЫРАЖЕНИЯМИ
+        // ==========================================================================
+        const expressions = [
+            { id: 1, expression: "A storm in a teacup", translation_ru: "Буря в стакане воды", example: "Their argument over who should wash the dishes was just a storm in a teacup." },
+            { id: 2, expression: "Bite the bullet", translation_ru: "Стиснуть зубы и сделать", example: "I hate going to the dentist, but I'll just have to bite the bullet." },
+            { id: 3, expression: "Go Dutch", translation_ru: "Платить каждому за себя", example: "When we go out for dinner with friends, we usually go Dutch." },
+            { id: 4, expression: "I couldn't agree more", translation_ru: "Не могу не согласиться", example: "This project is our top priority. I couldn't agree more." },
+            { id: 5, expression: "Keep in touch", translation_ru: "Быть на связи", example: "It was great to see you after so long. Let's keep in touch!" },
+            { id: 6, expression: "Hit the books", translation_ru: "Погрузиться в учебу", example: "I have a final exam tomorrow, so I need to hit the books tonight." },
+            { id: 7, expression: "Spill the beans", translation_ru: "Проговориться, выдать секрет", example: "We were planning a surprise party, but my little brother spilled the beans." },
+            { id: 8, expression: "Break a leg", translation_ru: "Ни пуха, ни пера!", example: "I'm so nervous about my audition. Break a leg!" },
+            { id: 9, expression: "Cost an arm and a leg", translation_ru: "Стоить целое состояние", example: "A ticket to the concert costs an arm and a leg, but I really want to go." },
+            { id: 10, expression: "What's up?", translation_ru: "Как дела? Что нового?", example: "Hey, what's up? Not much, just working." },
+            { id: 11, expression: "Burn the midnight oil", translation_ru: "Работать до поздней ночи", example: "She was burning the midnight oil to finish her dissertation on time." },
+            { id: 12, expression: "Let the cat out of the bag", translation_ru: "Выдать секрет", example: "I wanted to keep my new job a secret, but my mom let the cat out of the bag." },
+            { id: 13, expression: "A piece of cake", translation_ru: "Проще простого", example: "The exam was a piece of cake." },
+            { id: 14, expression: "Under the weather", translation_ru: "Нездоровится", example: "I'm feeling a bit under the weather today." },
+            { id: 15, expression: "Once in a blue moon", translation_ru: "Очень редко", example: "I only see my old friends once in a blue moon." },
+            { id: 16, expression: "Cut to the chase", translation_ru: "Перейти к сути", example: "I don't have much time, so let's cut to the chase." },
+            { id: 17, expression: "To be on the same page", translation_ru: "Быть на одной волне", example: "Before we make a decision, let's make sure we are all on the same page." },
+            { id: 18, expression: "The best of both worlds", translation_ru: "Совмещение приятного с полезным", example: "She works in the city and lives in the country, so she gets the best of both worlds." },
+            { id: 19, expression: "Speak of the devil", translation_ru: "Легок на помине", example: "Did you hear what John did yesterday? Oh, speak of the devil, here he comes." },
+            { id: 20, expression: "See eye to eye", translation_ru: "Сходиться во взглядах", example: "My sister and I don't see eye to eye on politics." },
+            { id: 21, expression: "Kill two birds with one stone", translation_ru: "Убить двух зайцев одним выстрелом", example: "I can kill two birds with one stone by listening to English podcasts while I'm at the gym." },
+            { id: 22, expression: "Take it with a grain of salt", translation_ru: "Относиться скептически", example: "He tells great stories, but you should take them with a grain of salt." },
+            { id: 23, expression: "Get out of hand", translation_ru: "Выйти из-под контроля", example: "The party started to get out of hand around midnight." },
+            { id: 24, expression: "It's not rocket science", translation_ru: "Это не высшая математика", example: "Don't worry, you can learn to use this software. It's not rocket science." },
+            { id: 25, expression: "Make a long story short", translation_ru: "Короче говоря", example: "To make a long story short, we missed our flight and had to book a new one." },
+            { id: 26, expression: "Miss the boat", translation_ru: "Упустить возможность", example: "The tickets sold out in an hour, I really missed the boat." },
+            { id: 27, expression: "No pain, no gain", translation_ru: "Без труда нет и плода", example: "I've been studying for hours every day, but no pain, no gain." },
+            { id: 28, expression: "Pull yourself together", translation_ru: "Возьми себя в руки", example: "I know you're stressed, but you need to pull yourself together and finish the project." },
+            { id: 29, expression: "So far so good", translation_ru: "Пока все идет хорошо", example: "How's your new job? So far so good." },
+            { id: 30, expression: "That's the last straw", translation_ru: "Это последняя капля", example: "He's been late every day this week, and that's the last straw. He's fired." }
+        ];
+
+        // ==========================================================================
+        //   ОБЩАЯ ЛОГИКА ИГРЫ
+        // ==========================================================================
+        
+        // Элементы DOM
+        const launcherContainer = document.getElementById('launcher-container');
+        const gameContainer = document.getElementById('game-container');
+        const gameTitle = document.getElementById('game-title');
+        const questionArea = document.getElementById('question-area');
+        const optionsArea = document.getElementById('options-area');
+        const feedbackArea = document.getElementById('feedback-area');
+        const scoreArea = document.getElementById('score-area');
+        const nextButton = document.getElementById('next-button');
+        const backToMenuButton = document.getElementById('back-to-menu-button');
+
+        // Состояние игры
+        let currentGameType = '';
+        let currentQuestion = {};
+        let score = 0;
+        let totalQuestions = 0;
+        let usedIndices = new Set();
+        let timer;
+
+        // Инициализация
+        function init() {
+            // ИСПРАВЛЕНИЕ ДЛЯ МОБИЛЬНЫХ: Прямое назначение обработчиков событий
+            // Этот метод более надежен для некоторых мобильных браузеров, чем делегирование.
+            document.querySelectorAll('.game-link').forEach(button => {
+                button.addEventListener('click', () => {
+                    const gameType = button.dataset.game;
+                    if (gameType) {
+                        startGame(gameType);
+                    }
+                });
+            });
+
+            nextButton.addEventListener('click', nextQuestion);
+            backToMenuButton.addEventListener('click', showLauncher);
+        }
+
+        function startGame(gameType) {
+            currentGameType = gameType;
+            launcherContainer.style.display = 'none';
+            gameContainer.style.display = 'block';
+            
+            score = 0;
+            totalQuestions = 0;
+            usedIndices.clear();
+            updateScore();
+            
+            const titles = {
+                flashcard: 'Flashcard Pro',
+                context: 'Contextual Clues',
+                jumble: 'Idiom Jumble',
+                lightning: 'Lightning Round'
+            };
+            gameTitle.textContent = titles[gameType];
+            
+            nextQuestion();
+        }
+
+        function nextQuestion() {
+            if (timer) clearInterval(timer);
+            feedbackArea.innerHTML = '';
+            nextButton.style.display = 'none';
+            backToMenuButton.style.display = 'none';
+
+            if (usedIndices.size === expressions.length) {
+                endGame();
+                return;
+            }
+
+            // Очистка предыдущего вопроса
+            questionArea.innerHTML = '';
+            optionsArea.innerHTML = '';
+
+            switch (currentGameType) {
+                case 'flashcard': generateFlashcardQuestion(); break;
+                case 'context': generateContextQuestion(); break;
+                case 'jumble': generateJumbleQuestion(); break;
+                case 'lightning': generateLightningQuestion(); break;
+            }
+        }
+        
+        function endGame() {
+            questionArea.innerHTML = `<h2>Игра окончена!</h2>`;
+            optionsArea.innerHTML = `<p>Вы ответили на все вопросы.</p>`;
+            feedbackArea.innerHTML = '';
+            nextButton.style.display = 'none';
+            backToMenuButton.style.display = 'block';
+        }
+
+        function showLauncher() {
+            gameContainer.style.display = 'none';
+            launcherContainer.style.display = 'block';
+        }
+
+        function updateScore() {
+            scoreArea.textContent = `Счет: ${score} / ${totalQuestions}`;
+        }
+
+        function handleAnswer(isCorrect, correctAnswerText = '') {
+            if (timer) clearInterval(timer);
+            totalQuestions++;
+            if (isCorrect) {
+                score++;
+                feedbackArea.innerHTML = `<p class="correct">Верно!</p>`;
+            } else {
+                feedbackArea.innerHTML = `<p class="incorrect">Неверно. ${correctAnswerText}</p>`;
+            }
+            updateScore();
+            nextButton.style.display = 'block';
+        }
+
+        function getRandomExpression() {
+            if (usedIndices.size === expressions.length) {
+                return null; // Все выражения использованы
+            }
+            let questionIndex;
+            do {
+                questionIndex = Math.floor(Math.random() * expressions.length);
+            } while (usedIndices.has(questionIndex));
+            usedIndices.add(questionIndex);
+            return expressions[questionIndex];
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // ==========================================================================
+        //   ЛОГИКА КОНКРЕТНЫХ ИГР
+        // ==========================================================================
+
+        // --- 1. Flashcard Pro ---
+        function generateFlashcardQuestion() {
+            currentQuestion = getRandomExpression();
+            questionArea.innerHTML = `<h2>${currentQuestion.expression}</h2>`;
+            
+            const options = [currentQuestion.translation_ru];
+            const distractors = new Set();
+            while (distractors.size < 3) {
+                const randomIndex = Math.floor(Math.random() * expressions.length);
+                if (expressions[randomIndex].id !== currentQuestion.id) {
+                    distractors.add(expressions[randomIndex].translation_ru);
+                }
+            }
+            options.push(...distractors);
+            
+            shuffleArray(options).forEach(option => {
+                const button = document.createElement('button');
+                button.textContent = option;
+                button.onclick = () => checkFlashcardAnswer(option);
+                optionsArea.appendChild(button);
+            });
+        }
+
+        function checkFlashcardAnswer(selectedOption) {
+            const isCorrect = selectedOption === currentQuestion.translation_ru;
+            handleAnswer(isCorrect, `Правильный ответ: ${currentQuestion.translation_ru}`);
+            Array.from(optionsArea.children).forEach(button => {
+                button.disabled = true;
+                if (button.textContent === currentQuestion.translation_ru) {
+                    button.style.backgroundColor = '#34C759';
+                    button.style.color = 'white';
+                } else if (button.textContent === selectedOption) {
+                    button.style.backgroundColor = '#FF3B30';
+                    button.style.color = 'white';
+                }
+            });
+        }
+
+        // --- 2. Contextual Clues ---
+        function generateContextQuestion() {
+            currentQuestion = getRandomExpression();
+            const regex = new RegExp(currentQuestion.expression.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&'), 'i');
+            const questionText = currentQuestion.example.replace(regex, '_______');
+            questionArea.innerHTML = `<p>${questionText}</p>`;
+            
+            const options = [currentQuestion.expression];
+            const distractors = new Set();
+            while (distractors.size < 2) {
+                const randomIndex = Math.floor(Math.random() * expressions.length);
+                if (expressions[randomIndex].id !== currentQuestion.id) {
+                    distractors.add(expressions[randomIndex].expression);
+                }
+            }
+            options.push(...distractors);
+
+            shuffleArray(options).forEach(option => {
+                const button = document.createElement('button');
+                button.textContent = option;
+                button.onclick = () => checkContextAnswer(option);
+                optionsArea.appendChild(button);
+            });
+        }
+
+        function checkContextAnswer(selectedOption) {
+            const isCorrect = selectedOption === currentQuestion.expression;
+            handleAnswer(isCorrect, `Правильный ответ: "${currentQuestion.expression}"`);
+            Array.from(optionsArea.children).forEach(button => button.disabled = true);
+        }
+
+        // --- 3. Idiom Jumble ---
+        function generateJumbleQuestion() {
+            currentQuestion = getRandomExpression();
+            const words = shuffleArray(currentQuestion.expression.split(' '));
+            
+            questionArea.innerHTML = `<p>Соберите фразу:</p><div class="jumble-answer" id="jumble-answer-box"></div>`;
+            optionsArea.innerHTML = `<div class="jumble-words"></div>`;
+            const jumbleWordsContainer = optionsArea.querySelector('.jumble-words');
+            
+            words.forEach(word => {
+                const chip = document.createElement('div');
+                chip.className = 'word-chip';
+                chip.textContent = word;
+                chip.onclick = (e) => moveWord(e.target);
+                jumbleWordsContainer.appendChild(chip);
+            });
+
+            const checkButton = document.createElement('button');
+            checkButton.textContent = 'Проверить';
+            checkButton.className = 'action-button';
+            checkButton.style.marginTop = '20px';
+            checkButton.onclick = checkJumbleAnswer;
+            optionsArea.appendChild(checkButton);
+        }
+
+        function moveWord(chip) {
+            const answerBox = document.getElementById('jumble-answer-box');
+            const wordsContainer = optionsArea.querySelector('.jumble-words');
+            if (chip.parentElement === wordsContainer) {
+                answerBox.appendChild(chip);
+            } else {
+                wordsContainer.appendChild(chip);
+            }
+        }
+
+        function checkJumbleAnswer() {
+            const answerBox = document.getElementById('jumble-answer-box');
+            const userAnswer = Array.from(answerBox.children).map(chip => chip.textContent).join(' ');
+            const isCorrect = userAnswer.toLowerCase() === currentQuestion.expression.toLowerCase();
+            handleAnswer(isCorrect, `Правильная фраза: "${currentQuestion.expression}"`);
+            optionsArea.querySelector('.action-button').disabled = true;
+        }
+        
+        // --- 4. Lightning Round ---
+        function generateLightningQuestion() {
+            currentQuestion = getRandomExpression();
+            let displayedTranslation = currentQuestion.translation_ru;
+            let isPairCorrect = true;
+
+            // 50% шанс показать неверный перевод
+            if (Math.random() > 0.5) { 
+                isPairCorrect = false;
+                let wrongIndex;
+                do {
+                    wrongIndex = Math.floor(Math.random() * expressions.length);
+                } while (expressions[wrongIndex].id === currentQuestion.id);
+                displayedTranslation = expressions[wrongIndex].translation_ru;
+            }
+            
+            questionArea.innerHTML = `<h2>${currentQuestion.expression}</h2><p>"${displayedTranslation}"</p><p id="timer" style="font-size: 24px; font-weight: bold; color: #007AFF;">5</p>`;
+            
+            optionsArea.innerHTML = `
+                <button id="true-btn">Верно</button>
+                <button id="false-btn">Неверно</button>
+            `;
+            
+            document.getElementById('true-btn').onclick = () => checkLightningAnswer(true, isPairCorrect);
+            document.getElementById('false-btn').onclick = () => checkLightningAnswer(false, isPairCorrect);
+            
+            let timeLeft = 5;
+            const timerEl = document.getElementById('timer');
+            timer = setInterval(() => {
+                timeLeft--;
+                if (timerEl) timerEl.textContent = timeLeft;
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    checkLightningAnswer(null, isPairCorrect); // Время вышло
+                }
+            }, 1000);
+        }
+
+        function checkLightningAnswer(userAnswer, isPairCorrect) {
+            if (timer) clearInterval(timer);
+            const isCorrect = userAnswer === isPairCorrect;
+            handleAnswer(isCorrect, `Правильный перевод для "${currentQuestion.expression}" это "${currentQuestion.translation_ru}"`);
+            Array.from(optionsArea.children).forEach(button => button.disabled = true);
+        }
+
+        // Запускаем приложение только после полной загрузки DOM.
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
